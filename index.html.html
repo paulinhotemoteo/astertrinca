@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<title>AsterTrinca</title>
+<style>
+  :root {
+    --botanico-escuro: #2d5a27;
+    --botanico-claro:  #edf4ed;
+    --detalhe-flor:    #f39c12;
+    --texto:           #2c3e50;
+    --cartao-verso:    #34495e;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--botanico-claro);
+    color: var(--texto);
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;   /* ← flex-start evita overflow vertical em iframes */
+    min-height: 100vh;
+    /* REMOVIDO: width:100vw e overflow-x:hidden — causavam scroll horizontal em iframes */
+  }
+
+  /* ── Telas ── */
+  .screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 900px;
+    padding: 20px;
+    text-align: center;
+  }
+  .screen.active { display: flex !important; }
+
+  /* ── Imagem título: PNG solto, sem card, sem borda, sem sombra de caixa ── */
+  .intro-img {
+    width: 100%;
+    max-width: 300px;
+    margin-bottom: 10px;
+    /* Sem border-radius, sem box-shadow: a imagem flutua livre como arte de jogo */
+    display: block;
+  }
+
+  /* ── Título principal: Playfair Display, serifa elegante botânica ── */
+  .titulo-jogo {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 4rem;
+    font-weight: 900;
+    line-height: 1;
+    margin: 0 0 4px 0;
+    letter-spacing: -0.5px;
+    /* gradiente do verde-escuro ao dourado floral */
+    background: linear-gradient(135deg, var(--botanico-escuro) 30%, #7ab648 60%, var(--detalhe-flor) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    /* sombra suave para profundidade sem poluir */
+    filter: drop-shadow(0 2px 6px rgba(45,90,39,0.18));
+  }
+  .titulo-trinca {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 2.1rem;
+    font-weight: 700;
+    font-style: italic;
+    color: var(--detalhe-flor);
+    letter-spacing: 0.12em;
+    margin: 0 0 6px 0;
+    display: block;
+    filter: drop-shadow(0 1px 3px rgba(243,156,18,0.25));
+  }
+  /* separador floral entre título e subtítulo */
+  .titulo-floral-sep {
+    font-size: 1.3rem;
+    color: var(--botanico-escuro);
+    opacity: 0.5;
+    margin: 2px 0 10px;
+    letter-spacing: 6px;
+  }
+  .subtitle { font-style: italic; margin: 0 0 28px 0; color: #666; font-size: 1rem; font-family: 'Lato', sans-serif; letter-spacing: 0.04em; }
+  h2 { color: var(--botanico-escuro); margin-bottom: 20px; }
+  @media (max-width: 500px) {
+    .titulo-jogo  { font-size: 2.8rem; }
+    .titulo-trinca { font-size: 1.5rem; }
+  }
+
+  /* ── Modal de créditos ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-box {
+    background: white;
+    border-radius: 18px;
+    padding: 32px 36px;
+    max-width: 520px;
+    width: 100%;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+    position: relative;
+    text-align: left;
+  }
+  .modal-box h2 {
+    color: var(--botanico-escuro);
+    font-size: 1.4rem;
+    margin: 0 0 14px 0;
+    text-align: center;
+  }
+  .modal-box p {
+    font-size: 0.97rem;
+    color: #444;
+    line-height: 1.7;
+    margin: 0 0 12px 0;
+  }
+  .modal-box a {
+    color: var(--botanico-escuro);
+    font-weight: bold;
+    text-decoration: underline;
+  }
+  .modal-fechar {
+    display: block;
+    margin: 18px auto 0;
+    background: var(--botanico-escuro);
+    color: white;
+    border: none;
+    padding: 10px 30px;
+    border-radius: 20px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .modal-fechar:hover { background: var(--detalhe-flor); }
+  .modal-logo {
+    display: block;
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
+    border-radius: 50%;
+    margin: 0 auto 16px;
+    border: 3px solid var(--botanico-escuro);
+  }
+
+  /* ── Botões ── */
+  .btn {
+    background-color: var(--botanico-escuro);
+    color: white;
+    border: none;
+    padding: 12px 35px;
+    margin: 8px;
+    border-radius: 25px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    min-width: 180px;
+  }
+  .btn:hover { background-color: var(--detalhe-flor); transform: scale(1.03); }
+  .btn-sair  { background-color: #7f8c8d; }
+  .players-options { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+  /* ── Placar ── */
+  .scoreboard {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .player-box {
+    background: white;
+    padding: 10px 20px;
+    border-radius: 12px;
+    border: 3px solid transparent;
+    transition: all 0.3s;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+  }
+  .player-box.active {
+    border-color: var(--detalhe-flor);
+    transform: translateY(-3px);
+    box-shadow: 0 5px 12px rgba(0,0,0,0.1);
+  }
+  .player-box h3 { margin: 0; font-size: 0.85rem; color: #7f8c8d; }
+  .player-box .score { font-size: 1.4rem; font-weight: bold; color: var(--botanico-escuro); }
+
+  /* ── Tela do jogo: full-width, padding mínimo para maximizar cards ── */
+  #screen-game {
+    max-width: 100%;
+    padding: 8px 10px;
+  }
+
+  /* Barra superior compacta e discreta */
+  .game-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+  .game-topbar .scoreboard {
+    margin-bottom: 0;
+    gap: 8px;
+    justify-content: flex-start;
+  }
+
+  /* Placar compacto */
+  .player-box {
+    padding: 4px 14px;
+    border-radius: 8px;
+    border: 2px solid transparent;
+  }
+  .player-box h3 { font-size: 0.7rem; }
+  .player-box .score { font-size: 1.1rem; }
+
+  /* Botão abandonar: discreto, só texto + borda fina */
+  .btn-abandonar {
+    background: transparent;
+    color: #aaa;
+    border: 1px solid #ccc;
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+    flex-shrink: 0;
+    letter-spacing: 0.03em;
+  }
+  .btn-abandonar:hover { color: #e74c3c; border-color: #e74c3c; }
+
+  /* ── Grid 6×2: 6 colunas × 2 linhas = 12 cartas — mas usamos 4 trios × 3 = 12 ── */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+    width: 100%;
+    margin-top: 0;
+  }
+
+  @media (max-width: 600px) {
+    .grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    h1    { font-size: 2rem; }
+  }
+
+  /* ── Cartas 3D ── */
+  .card {
+    aspect-ratio: 1060 / 1500;
+    perspective: 1000px;
+    cursor: pointer;
+    width: 100%;
+  }
+  .card-inner {
+    display: grid;
+    grid-template-areas: "card";
+    width: 100%;
+    height: 100%;
+    transition: transform 0.5s;
+    transform-style: preserve-3d;
+  }
+  .card.flipped .card-inner { transform: rotateY(180deg); }
+  .card.matched             { visibility: hidden; pointer-events: none; }
+
+  .card-front,
+  .card-back {
+    grid-area: card;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    border-radius: 6px;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+    overflow: hidden;
+  }
+  .card-back  { background-color: var(--cartao-verso); }
+  .card-front { transform: rotateY(180deg); background: white; }
+
+  .card img {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* ── Tela de Fim de Jogo (substitui alert()) ── */
+  #screen-fim .resultado-box {
+    background: white;
+    border-radius: 18px;
+    padding: 30px 40px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    max-width: 420px;
+    width: 100%;
+  }
+  #screen-fim h2 { color: var(--botanico-escuro); font-size: 2rem; margin-bottom: 10px; }
+  #screen-fim .fim-emoji { font-size: 3rem; margin-bottom: 10px; }
+  #resultado-lista { list-style: none; padding: 0; margin: 16px 0; text-align: left; }
+  #resultado-lista li {
+    padding: 8px 0;
+    border-bottom: 1px solid #eee;
+    font-size: 1.05rem;
+  }
+  #resultado-lista li:last-child { border-bottom: none; }
+  #resultado-lista .destaque { color: var(--detalhe-flor); font-weight: bold; }
+</style>
+</head>
+<body>
+
+<!-- ── MENU ── -->
+<div id="screen-menu" class="screen active">
+  <!-- Imagem livre, sem card: flutua como arte de título de jogo -->
+  <img id="img-capa"
+       src="https://i.ibb.co/JWMKhLGz/image.png"
+       class="intro-img"
+       alt="AsterTrinca">
+  <!-- Título em destaque com fonte botânica Playfair Display -->
+  <h1 class="titulo-jogo">Aster</h1>
+  <span class="titulo-trinca">Trinca</span>
+  <div class="titulo-floral-sep">✦ ✦ ✦</div>
+  <p class="subtitle">Conhecendo as Asteraceae</p>
+  <button class="btn" onclick="window.goToPlayers()">INICIAR</button>
+  <button class="btn btn-sair" onclick="window.abrirCreditos()">CRÉDITOS</button>
+</div>
+
+<!-- ── MODAL DE CRÉDITOS ── -->
+<div class="modal-overlay" id="modal-creditos">
+  <div class="modal-box">
+    <img class="modal-logo"
+         src="https://substackcdn.com/image/fetch/$s_!8SMd!,w_64,h_64,c_fill,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F5c31e5ed-7da6-4b89-ba61-697844722a11_2048x2048.png"
+         alt="Logo Construindo Olhares Botânicos">
+    <h2>Créditos</h2>
+    <p>
+      <strong>AsterTrinca</strong> é um jogo didático criado pelo projeto de extensão
+      <strong>Construindo Olhares Botânicos</strong> (SIEX 404832), parceria entre a
+      <strong>UFMG</strong> — Departamento de Botânica/ICB —, o
+      <strong>Parque Estadual Serra Verde (PESV)</strong> e a
+      <strong>Escola Estadual Getúlio Vargas (EEGV)</strong>.
+    </p>
+    <p>
+      O projeto foi criado em 2023 pela <strong>Profa. Dra. Rosy Isaias</strong> e pelo
+      <strong>Prof. Me. Paulo Temoteo</strong>, com a participação de estudantes do ensino
+      médio, graduandos em Ciências Biológicas e pós-graduandos em Biologia Vegetal.
+    </p>
+    <p>
+      Nosso objetivo é aproximar jovens do conhecimento botânico, valorizando as plantas
+      e colocando os alunos como protagonistas do aprendizado — de forma fácil, tranquila
+      e divertida.
+    </p>
+    <p style="text-align:center; margin-top: 4px;">
+      <a href="https://cobufmg.substack.com/about" target="_blank">
+        Saiba mais sobre o projeto →
+      </a>
+    </p>
+    <button class="modal-fechar" onclick="window.fecharCreditos()">FECHAR</button>
+  </div>
+</div>
+
+<!-- ── ESCOLHA DE JOGADORES ── -->
+<div id="screen-players" class="screen">
+  <h2>Quantos botânicos vão jogar?</h2>
+  <div class="players-options">
+    <button class="btn" onclick="window.startGame(1)">1 JOGADOR</button>
+    <button class="btn" onclick="window.startGame(2)">2 JOGADORES</button>
+  </div>
+  <button class="btn btn-sair" onclick="window.goToMenu()" style="margin-top:30px;">VOLTAR</button>
+</div>
+
+<!-- ── TABULEIRO ── -->
+<div id="screen-game" class="screen">
+  <div class="game-topbar">
+    <div class="scoreboard" id="scoreboard"></div>
+    <button class="btn-abandonar" onclick="window.goToMenu()">ABANDONAR JOGO</button>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- ── FIM DE JOGO (substitui alert()) ── -->
+<div id="screen-fim" class="screen">
+  <div class="resultado-box">
+    <div class="fim-emoji">🌼</div>
+    <h2>Fim de Jogo!</h2>
+    <ul id="resultado-lista"></ul>
+    <button class="btn" onclick="window.goToMenu()">JOGAR NOVAMENTE</button>
+  </div>
+</div>
+
+<script>
+  // ── Dados ──────────────────────────────────────────────────────────────────
+  const urlVersoCard = "https://i.ibb.co/hx0GYWm9/22.jpg";
+
+  const baralhoTrincas = [
+    { id: 1, image: "https://i.ibb.co/B23mmXd8/17.jpg" },
+    { id: 1, image: "https://i.ibb.co/N2xs6D6B/10.jpg" },
+    { id: 1, image: "https://i.ibb.co/R4Th65YV/3.jpg" },
+    { id: 2, image: "https://i.ibb.co/Q78WHTzP/16.jpg" },
+    { id: 2, image: "https://i.ibb.co/cSxPR7Cd/9.jpg" },
+    { id: 2, image: "https://i.ibb.co/Z1kS5FDq/2.jpg" },
+    { id: 3, image: "https://i.ibb.co/gbNLqSdD/15.jpg" },
+    { id: 3, image: "https://i.ibb.co/ynHt49Jj/8.jpg" },
+    { id: 3, image: "https://i.ibb.co/qLRbf0K7/1.jpg" },
+    { id: 4, image: "https://i.ibb.co/yFkFqZ0S/14.jpg" },
+    { id: 4, image: "https://i.ibb.co/MytdnG1s/7.jpg" },
+    { id: 4, image: "https://i.ibb.co/zWz3dkTz/21.jpg" },
+    { id: 5, image: "https://i.ibb.co/gbBjMMjv/13.jpg" },
+    { id: 5, image: "https://i.ibb.co/7xyxGThw/6.jpg" },
+    { id: 5, image: "https://i.ibb.co/RpwkCq10/20.jpg" },
+    { id: 6, image: "https://i.ibb.co/Cst6YMQy/12.jpg" },
+    { id: 6, image: "https://i.ibb.co/DPMMv2pR/5.jpg" },
+    { id: 6, image: "https://i.ibb.co/LDRC7y9h/19.jpg" },
+    { id: 7, image: "https://i.ibb.co/FL1Bm647/11.jpg" },
+    { id: 7, image: "https://i.ibb.co/GQYsT1TZ/4.jpg" },
+    { id: 7, image: "https://i.ibb.co/WWgfwGpd/18.jpg" }
+  ];
+
+  // ── Estado ─────────────────────────────────────────────────────────────────
+  let numPlayers    = 1;
+  let currentPlayer = 1;
+  let scores        = [];
+  let flippedCards  = [];
+  let lockBoard     = false;
+
+  // ── Navegação ──────────────────────────────────────────────────────────────
+  window.showScreen = function(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const target = document.getElementById(id);
+    if (target) target.classList.add('active');
+  };
+
+  window.goToMenu    = function() { window.showScreen('screen-menu'); };
+  window.goToPlayers = function() { window.showScreen('screen-players'); };
+
+  window.sairJogo = function() {
+    window.showScreen('screen-menu');
+  };
+
+  window.abrirCreditos = function() {
+    document.getElementById('modal-creditos').classList.add('active');
+  };
+  window.fecharCreditos = function() {
+    document.getElementById('modal-creditos').classList.remove('active');
+  };
+  // Fechar ao clicar fora do box
+  document.getElementById('modal-creditos').addEventListener('click', function(e) {
+    if (e.target === this) window.fecharCreditos();
+  });
+
+  // ── Iniciar jogo ───────────────────────────────────────────────────────────
+  window.startGame = function(n) {
+    numPlayers    = n;
+    currentPlayer = 1;
+    scores        = new Array(n).fill(0);
+    flippedCards  = [];
+    lockBoard     = false;
+    renderScoreboard();
+    initDeck();
+    window.showScreen('screen-game');
+  };
+
+  // ── Placar ─────────────────────────────────────────────────────────────────
+  function renderScoreboard() {
+    const container = document.getElementById('scoreboard');
+    container.innerHTML = '';
+    for (let i = 1; i <= numPlayers; i++) {
+      container.innerHTML += `
+        <div class="player-box ${i === 1 ? 'active' : ''}" id="p${i}-box">
+          <h3>JOGADOR ${i}</h3>
+          <div class="score" id="p${i}-score">0</div>
+        </div>`;
+    }
+  }
+
+  function updateScore() {
+    // CORRIGIDO: innerText pode falhar em documentos não renderizados; textContent é mais seguro
+    const el = document.getElementById(`p${currentPlayer}-score`);
+    if (el) el.textContent = scores[currentPlayer - 1];
+  }
+
+  // ── Deck / Grid ────────────────────────────────────────────────────────────
+  function initDeck() {
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+
+    // Agrupa as cartas por trio (id)
+    const grupos = {};
+    baralhoTrincas.forEach(c => {
+      if (!grupos[c.id]) grupos[c.id] = [];
+      grupos[c.id].push(c);
+    });
+
+    // Embaralha os IDs dos grupos e pega 4 aleatórios (4 trios × 3 = 12 cartas = grade 6×2)
+    const ids = Object.keys(grupos).sort(() => Math.random() - 0.5).slice(0, 4);
+
+    // Monta o deck apenas com os 5 trios sorteados e embaralha as cartas
+    const deck = ids.flatMap(id => grupos[id]).sort(() => Math.random() - 0.5);
+
+    deck.forEach(cardData => {
+      const card = document.createElement('div');
+      card.classList.add('card');
+      card.dataset.id = cardData.id;
+      card.innerHTML = `
+        <div class="card-inner">
+          <div class="card-back"><img src="${urlVersoCard}" alt="Verso da carta"></div>
+          <div class="card-front"><img src="${cardData.image}" alt="Carta Asteraceae grupo ${cardData.id}"></div>
+        </div>`;
+      card.addEventListener('click', flipCard);
+      grid.appendChild(card);
+    });
+  }
+
+  // ── Lógica das cartas ──────────────────────────────────────────────────────
+  function flipCard() {
+    if (lockBoard || this.classList.contains('flipped')) return;
+    this.classList.add('flipped');
+    flippedCards.push(this);
+
+    if (flippedCards.length === 3) {
+      lockBoard = true;
+      checkMatch();
+    }
+  }
+
+  function checkMatch() {
+    const [c1, c2, c3] = flippedCards;
+    const isMatch =
+      c1.dataset.id === c2.dataset.id &&
+      c2.dataset.id === c3.dataset.id;
+
+    if (isMatch) {
+      setTimeout(() => {
+        flippedCards.forEach(c => c.classList.add('matched'));
+        scores[currentPlayer - 1]++;
+        updateScore();
+        flippedCards = [];
+        lockBoard    = false;
+
+        // Verifica fim de jogo
+        if (document.querySelectorAll('.card:not(.matched)').length === 0) {
+          showFim();
+        }
+      }, 800);
+
+    } else {
+      setTimeout(() => {
+        flippedCards.forEach(c => c.classList.remove('flipped'));
+        nextTurn();
+      }, 1200);
+    }
+  }
+
+  function nextTurn() {
+    const activeBox = document.getElementById(`p${currentPlayer}-box`);
+    if (activeBox) activeBox.classList.remove('active');
+
+    currentPlayer = (currentPlayer % numPlayers) + 1;
+
+    const nextBox = document.getElementById(`p${currentPlayer}-box`);
+    if (nextBox) nextBox.classList.add('active');
+
+    flippedCards = [];
+    lockBoard    = false;
+  }
+
+  // ── Fim de jogo (sem alert()) ──────────────────────────────────────────────
+  function showFim() {
+    const lista = document.getElementById('resultado-lista');
+    lista.innerHTML = '';
+
+    const maxScore = Math.max(...scores);
+
+    for (let i = 0; i < numPlayers; i++) {
+      const vencedor = scores[i] === maxScore && numPlayers > 1;
+      lista.innerHTML += `
+        <li>
+          Jogador ${i + 1}:
+          <span class="${vencedor ? 'destaque' : ''}">
+            ${scores[i]} trinca${scores[i] !== 1 ? 's' : ''}
+            ${vencedor ? ' 🏆' : ''}
+          </span>
+        </li>`;
+    }
+
+    window.showScreen('screen-fim');
+  }
+</script>
+</body>
+</html>
